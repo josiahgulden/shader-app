@@ -60,6 +60,29 @@ float3 applyBloom(float3 color, float2 position, float2 size, float intensity, f
     return color + color * combinedBloom;
 }
 
+// Circular vignette effect function
+float3 applyVignette(float3 color, float2 position, float2 size, float enabled, float vignetteSize, float vignetteEasing) {
+    if (enabled <= 0.0) return color;
+    
+    // Calculate distance from center
+    float2 center = size * 0.5;
+    float2 offset = position - center;
+    float distFromCenter = length(offset);
+    
+    // Normalize distance by screen radius
+    float maxRadius = length(size * 0.5);
+    float normalizedDist = distFromCenter / maxRadius;
+    
+    // Create vignette mask with adjustable size and easing
+    float vignetteMask = 1.0 - smoothstep(vignetteSize * 0.5, vignetteSize, normalizedDist);
+    
+    // Apply easing curve (higher values = sharper falloff)
+    vignetteMask = pow(vignetteMask, vignetteEasing);
+    
+    // Apply vignette to color
+    return color * vignetteMask;
+}
+
 // Create perfectly circular dots using square grid cells
 float perfectCircularDot(float2 position, float2 size, float gridSize, float dotSize) {
     // Use the smaller dimension to ensure square cells
@@ -88,7 +111,7 @@ float perfectCircularDot(float2 position, float2 size, float gridSize, float dot
 }
 
 // PATTERN 1: Flowing Ocean Wave Dots
-[[ stitchable ]] half4 dotGridWave(float2 position, half4 color, float2 size, float time, float density, float dotSize, float colorHue, float colorEnabled, float bloomIntensity, float bloomRadius, float brightness) {
+[[ stitchable ]] half4 dotGridWave(float2 position, half4 color, float2 size, float time, float density, float dotSize, float colorHue, float colorEnabled, float bloomIntensity, float bloomRadius, float brightness, float vignetteEnabled, float vignetteSize, float vignetteEasing) {
     // Grid size based on density
     float gridSize = mix(12.0, 35.0, density);
     float cellSize = min(size.x, size.y) / gridSize;
@@ -138,11 +161,14 @@ float perfectCircularDot(float2 position, float2 size, float gridSize, float dot
     // Apply bloom effect
     finalColor = applyBloom(finalColor, position, size, bloomIntensity, bloomRadius);
     
+    // Apply vignette effect
+    finalColor = applyVignette(finalColor, position, size, vignetteEnabled, vignetteSize, vignetteEasing);
+    
     return half4(half3(finalColor * dot), color.a);
 }
 
 // PATTERN 2: Hypnotic Breathing Pulse
-[[ stitchable ]] half4 dotGridPulse(float2 position, half4 color, float2 size, float time, float density, float dotSize, float colorHue, float colorEnabled, float bloomIntensity, float bloomRadius, float brightness) {
+[[ stitchable ]] half4 dotGridPulse(float2 position, half4 color, float2 size, float time, float density, float dotSize, float colorHue, float colorEnabled, float bloomIntensity, float bloomRadius, float brightness, float vignetteEnabled, float vignetteSize, float vignetteEasing) {
     float gridSize = mix(10.0, 30.0, density);
     float cellSize = min(size.x, size.y) / gridSize;
     
@@ -194,11 +220,14 @@ float perfectCircularDot(float2 position, float2 size, float gridSize, float dot
     // Apply bloom effect
     finalColor = applyBloom(finalColor, position, size, bloomIntensity, bloomRadius);
     
+    // Apply vignette effect
+    finalColor = applyVignette(finalColor, position, size, vignetteEnabled, vignetteSize, vignetteEasing);
+    
     return half4(half3(finalColor * dot), color.a);
 }
 
 // PATTERN 3: Galactic Spiral Vortex
-[[ stitchable ]] half4 dotGridRipple(float2 position, half4 color, float2 size, float time, float density, float dotSize, float colorHue, float colorEnabled, float bloomIntensity, float bloomRadius, float brightness) {
+[[ stitchable ]] half4 dotGridRipple(float2 position, half4 color, float2 size, float time, float density, float dotSize, float colorHue, float colorEnabled, float bloomIntensity, float bloomRadius, float brightness, float vignetteEnabled, float vignetteSize, float vignetteEasing) {
     float gridSize = mix(14.0, 32.0, density);
     float cellSize = min(size.x, size.y) / gridSize;
     
@@ -256,11 +285,82 @@ float perfectCircularDot(float2 position, float2 size, float gridSize, float dot
     // Apply bloom effect
     finalColor = applyBloom(finalColor, position, size, bloomIntensity, bloomRadius);
     
+    // Apply vignette effect
+    finalColor = applyVignette(finalColor, position, size, vignetteEnabled, vignetteSize, vignetteEasing);
+    
+    return half4(half3(finalColor * dot), color.a);
+}
+
+// PATTERN 3.5: Ripple Upward Effect
+[[ stitchable ]] half4 dotGridRippleUpward(float2 position, half4 color, float2 size, float time, float density, float dotSize, float colorHue, float colorEnabled, float bloomIntensity, float bloomRadius, float brightness, float vignetteEnabled, float vignetteSize, float vignetteEasing) {
+    float gridSize = mix(14.0, 32.0, density);
+    float cellSize = min(size.x, size.y) / gridSize;
+    
+    float2 gridCoord = floor(position / cellSize);
+    float2 cellCenter = (gridCoord + 0.5) * cellSize;
+    
+    // Normalized position for ripple calculations
+    float2 normalizedPos = position / size;
+    
+    // Create upward-rippling effect
+    // Multiple ripple sources from bottom of screen
+    float ripple1 = sin(normalizedPos.y * 8.0 - time * 4.0) * 0.5 + 0.5;
+    float ripple2 = sin(normalizedPos.y * 12.0 - time * 6.0 + 1.0) * 0.3 + 0.7;
+    float ripple3 = sin(normalizedPos.y * 16.0 - time * 8.0 + 2.0) * 0.2 + 0.8;
+    
+    // Combine ripples for complex wave pattern
+    float combinedRipple = ripple1 * ripple2 * ripple3;
+    
+    // Add horizontal wave modulation
+    float horizontalWave = sin(normalizedPos.x * 6.0 + time * 2.0) * 0.3 + 0.7;
+    
+    // Create upward flow effect
+    float upwardFlow = 1.0 - normalizedPos.y; // Stronger at bottom
+    upwardFlow = pow(upwardFlow, 0.8);
+    
+    // Combine all effects
+    float rippleEffect = combinedRipple * horizontalWave * upwardFlow;
+    
+    // Animated dot size based on ripple intensity
+    float animatedDotSize = dotSize * (0.5 + rippleEffect * 0.8);
+    
+    // Distance from position to cell center
+    float distanceToCenter = length(position - cellCenter);
+    float dotRadius = cellSize * animatedDotSize * 0.25;
+    
+    // Create perfect circle
+    float dot = 1.0 - smoothstep(dotRadius - 1.0, dotRadius + 1.0, distanceToCenter);
+    
+    // Enhanced brightness with ripple contrast
+    float rippleBrightness = 0.1 + rippleEffect * 1.4;
+    
+    // Apply contrast enhancement for ripple definition
+    rippleBrightness = pow(rippleBrightness, 1.5);
+    rippleBrightness = clamp(rippleBrightness, 0.0, 1.6);
+    
+    // Apply brightness multiplier
+    rippleBrightness *= brightness;
+    
+    // Create colors based on toggle
+    float3 finalColor;
+    if (colorEnabled > 0.5) {
+        float rippleHue = colorHue + normalizedPos.y * 0.2 + time * 0.15;
+        finalColor = createGradientColor(rippleHue, rippleBrightness, rippleEffect);
+    } else {
+        finalColor = float3(rippleBrightness);
+    }
+    
+    // Apply bloom effect
+    finalColor = applyBloom(finalColor, position, size, bloomIntensity, bloomRadius);
+    
+    // Apply vignette effect
+    finalColor = applyVignette(finalColor, position, size, vignetteEnabled, vignetteSize, vignetteEasing);
+    
     return half4(half3(finalColor * dot), color.a);
 }
 
 // PATTERN 4: Digital Matrix Rain
-[[ stitchable ]] half4 dotGridNoise(float2 position, half4 color, float2 size, float time, float density, float dotSize, float colorHue, float colorEnabled, float bloomIntensity, float bloomRadius, float brightness) {
+[[ stitchable ]] half4 dotGridNoise(float2 position, half4 color, float2 size, float time, float density, float dotSize, float colorHue, float colorEnabled, float bloomIntensity, float bloomRadius, float brightness, float vignetteEnabled, float vignetteSize, float vignetteEasing) {
     float gridSize = mix(18.0, 40.0, density);
     float cellSize = min(size.x, size.y) / gridSize;
     
@@ -319,6 +419,9 @@ float perfectCircularDot(float2 position, float2 size, float gridSize, float dot
     // Apply bloom effect
     finalColor = applyBloom(finalColor, position, size, bloomIntensity, bloomRadius);
     
+    // Apply vignette effect
+    finalColor = applyVignette(finalColor, position, size, vignetteEnabled, vignetteSize, vignetteEasing);
+    
     return half4(half3(finalColor * dot), color.a);
 }
 
@@ -331,7 +434,7 @@ float2 random2(float2 p) {
 }
 
 // PATTERN 5: Cellular Voronoi Noise
-[[ stitchable ]] half4 dotGridCellular(float2 position, half4 color, float2 size, float time, float density, float dotSize, float colorHue, float colorEnabled, float bloomIntensity, float bloomRadius, float brightness) {
+[[ stitchable ]] half4 dotGridCellular(float2 position, half4 color, float2 size, float time, float density, float dotSize, float colorHue, float colorEnabled, float bloomIntensity, float bloomRadius, float brightness, float vignetteEnabled, float vignetteSize, float vignetteEasing) {
     float gridSize = mix(15.0, 35.0, density);
     float cellSize = min(size.x, size.y) / gridSize;
     
@@ -408,6 +511,9 @@ float2 random2(float2 p) {
     // Apply bloom effect
     finalColor = applyBloom(finalColor, position, size, bloomIntensity, bloomRadius);
     
+    // Apply vignette effect
+    finalColor = applyVignette(finalColor, position, size, vignetteEnabled, vignetteSize, vignetteEasing);
+    
     return half4(half3(finalColor * dot), color.a);
 }
 
@@ -440,7 +546,7 @@ float flowFieldStrength(float2 p, float time) {
 }
 
 // PATTERN 6: Organic Flow Field
-[[ stitchable ]] half4 dotGridFlowField(float2 position, half4 color, float2 size, float time, float density, float dotSize, float colorHue, float colorEnabled, float bloomIntensity, float bloomRadius, float brightness) {
+[[ stitchable ]] half4 dotGridFlowField(float2 position, half4 color, float2 size, float time, float density, float dotSize, float colorHue, float colorEnabled, float bloomIntensity, float bloomRadius, float brightness, float vignetteEnabled, float vignetteSize, float vignetteEasing) {
     float gridSize = mix(16.0, 38.0, density);
     float cellSize = min(size.x, size.y) / gridSize;
     
@@ -518,6 +624,9 @@ float flowFieldStrength(float2 p, float time) {
     // Apply bloom effect
     finalColor = applyBloom(finalColor, position, size, bloomIntensity, bloomRadius);
     
+    // Apply vignette effect
+    finalColor = applyVignette(finalColor, position, size, vignetteEnabled, vignetteSize, vignetteEasing);
+    
     return half4(half3(finalColor * dot), color.a);
 }
 
@@ -568,7 +677,7 @@ float2 calculateGravitationalForce(float2 position, GravityWell well) {
 }
 
 // PATTERN 7: Physics-Based Gravity Simulation
-[[ stitchable ]] half4 dotGridGravity(float2 position, half4 color, float2 size, float time, float density, float dotSize, float colorHue, float colorEnabled, float bloomIntensity, float bloomRadius, float brightness) {
+[[ stitchable ]] half4 dotGridGravity(float2 position, half4 color, float2 size, float time, float density, float dotSize, float colorHue, float colorEnabled, float bloomIntensity, float bloomRadius, float brightness, float vignetteEnabled, float vignetteSize, float vignetteEasing) {
     float gridSize = mix(14.0, 32.0, density);
     float cellSize = min(size.x, size.y) / gridSize;
     
@@ -650,6 +759,9 @@ float2 calculateGravitationalForce(float2 position, GravityWell well) {
     // Apply bloom effect
     finalColor = applyBloom(finalColor, position, size, bloomIntensity, bloomRadius);
     
+    // Apply vignette effect
+    finalColor = applyVignette(finalColor, position, size, vignetteEnabled, vignetteSize, vignetteEasing);
+    
     return half4(half3(finalColor * dot), color.a);
 }
 
@@ -702,7 +814,7 @@ float smoothJuliaIteration(Complex z, Complex c, int maxIterations) {
 }
 
 // PATTERN 8: Mathematical Julia Set Fractal
-[[ stitchable ]] half4 dotGridFractal(float2 position, half4 color, float2 size, float time, float density, float dotSize, float colorHue, float colorEnabled, float bloomIntensity, float bloomRadius, float brightness) {
+[[ stitchable ]] half4 dotGridFractal(float2 position, half4 color, float2 size, float time, float density, float dotSize, float colorHue, float colorEnabled, float bloomIntensity, float bloomRadius, float brightness, float vignetteEnabled, float vignetteSize, float vignetteEasing) {
     float gridSize = mix(18.0, 45.0, density);
     float cellSize = min(size.x, size.y) / gridSize;
     
@@ -814,6 +926,9 @@ float smoothJuliaIteration(Complex z, Complex c, int maxIterations) {
     // Apply bloom effect
     finalColor = applyBloom(finalColor, position, size, bloomIntensity, bloomRadius);
     
+    // Apply vignette effect
+    finalColor = applyVignette(finalColor, position, size, vignetteEnabled, vignetteSize, vignetteEasing);
+    
     return half4(half3(finalColor * dot), color.a);
 }
 
@@ -866,7 +981,7 @@ float2 createMandalaPattern(float2 position, float time) {
 }
 
 // PATTERN 9: Symmetrical Kaleidoscope Mandala
-[[ stitchable ]] half4 dotGridKaleidoscope(float2 position, half4 color, float2 size, float time, float density, float dotSize, float colorHue, float colorEnabled, float bloomIntensity, float bloomRadius, float brightness) {
+[[ stitchable ]] half4 dotGridKaleidoscope(float2 position, half4 color, float2 size, float time, float density, float dotSize, float colorHue, float colorEnabled, float bloomIntensity, float bloomRadius, float brightness, float vignetteEnabled, float vignetteSize, float vignetteEasing) {
     float gridSize = mix(16.0, 40.0, density);
     float cellSize = min(size.x, size.y) / gridSize;
     
@@ -973,6 +1088,9 @@ float2 createMandalaPattern(float2 position, float time) {
     // Apply bloom effect
     finalColor = applyBloom(finalColor, position, size, bloomIntensity, bloomRadius);
     
+    // Apply vignette effect
+    finalColor = applyVignette(finalColor, position, size, vignetteEnabled, vignetteSize, vignetteEasing);
+    
     return half4(half3(finalColor * dot), color.a);
 }
 
@@ -1052,7 +1170,7 @@ float calculateFieldLineIntensity(float2 position, MagneticPole northPole, Magne
 }
 
 // PATTERN 10: Magnetic Field Visualization
-[[ stitchable ]] half4 dotGridMagnetic(float2 position, half4 color, float2 size, float time, float density, float dotSize, float colorHue, float colorEnabled, float bloomIntensity, float bloomRadius, float brightness) {
+[[ stitchable ]] half4 dotGridMagnetic(float2 position, half4 color, float2 size, float time, float density, float dotSize, float colorHue, float colorEnabled, float bloomIntensity, float bloomRadius, float brightness, float vignetteEnabled, float vignetteSize, float vignetteEasing) {
     float gridSize = mix(15.0, 35.0, density);
     float cellSize = min(size.x, size.y) / gridSize;
     
@@ -1156,6 +1274,9 @@ float calculateFieldLineIntensity(float2 position, MagneticPole northPole, Magne
     
     // Apply bloom effect
     finalColor = applyBloom(finalColor, position, size, bloomIntensity, bloomRadius);
+    
+    // Apply vignette effect
+    finalColor = applyVignette(finalColor, position, size, vignetteEnabled, vignetteSize, vignetteEasing);
     
     return half4(half3(finalColor * dot), color.a);
 }
@@ -1267,7 +1388,7 @@ float calculateVeinPattern(float2 position, float time) {
 }
 
 // PATTERN 11: Organic Growth Simulation
-[[ stitchable ]] half4 dotGridGrowth(float2 position, half4 color, float2 size, float time, float density, float dotSize, float colorHue, float colorEnabled, float bloomIntensity, float bloomRadius, float brightness) {
+[[ stitchable ]] half4 dotGridGrowth(float2 position, half4 color, float2 size, float time, float density, float dotSize, float colorHue, float colorEnabled, float bloomIntensity, float bloomRadius, float brightness, float vignetteEnabled, float vignetteSize, float vignetteEasing) {
     float gridSize = mix(16.0, 38.0, density);
     float cellSize = min(size.x, size.y) / gridSize;
     
@@ -1380,6 +1501,9 @@ float calculateVeinPattern(float2 position, float time) {
     // Apply bloom effect
     finalColor = applyBloom(finalColor, position, size, bloomIntensity, bloomRadius);
     
+    // Apply vignette effect
+    finalColor = applyVignette(finalColor, position, size, vignetteEnabled, vignetteSize, vignetteEasing);
+    
     return half4(half3(finalColor * dot), color.a);
 }
 
@@ -1467,7 +1591,7 @@ float calculateVortexDistortion(TunnelCoords coords, float time) {
 }
 
 // PATTERN 12: 3D Tunnel Vortex Effect
-[[ stitchable ]] half4 dotGridTunnel(float2 position, half4 color, float2 size, float time, float density, float dotSize, float colorHue, float colorEnabled, float bloomIntensity, float bloomRadius, float brightness) {
+[[ stitchable ]] half4 dotGridTunnel(float2 position, half4 color, float2 size, float time, float density, float dotSize, float colorHue, float colorEnabled, float bloomIntensity, float bloomRadius, float brightness, float vignetteEnabled, float vignetteSize, float vignetteEasing) {
     float gridSize = mix(14.0, 32.0, density);
     float cellSize = min(size.x, size.y) / gridSize;
     
@@ -1573,6 +1697,9 @@ float calculateVortexDistortion(TunnelCoords coords, float time) {
     // Apply bloom effect
     finalColor = applyBloom(finalColor, position, size, bloomIntensity, bloomRadius);
     
+    // Apply vignette effect
+    finalColor = applyVignette(finalColor, position, size, vignetteEnabled, vignetteSize, vignetteEasing);
+    
     return half4(half3(finalColor * dot), color.a);
 }
 
@@ -1663,7 +1790,7 @@ float calculateInterferenceNodes(float2 position, WaveSource sources[4]) {
 }
 
 // PATTERN 13: Wave Interference Physics
-[[ stitchable ]] half4 dotGridInterference(float2 position, half4 color, float2 size, float time, float density, float dotSize, float colorHue, float colorEnabled, float bloomIntensity, float bloomRadius, float brightness) {
+[[ stitchable ]] half4 dotGridInterference(float2 position, half4 color, float2 size, float time, float density, float dotSize, float colorHue, float colorEnabled, float bloomIntensity, float bloomRadius, float brightness, float vignetteEnabled, float vignetteSize, float vignetteEasing) {
     float gridSize = mix(16.0, 38.0, density);
     float cellSize = min(size.x, size.y) / gridSize;
     
@@ -1780,6 +1907,9 @@ float calculateInterferenceNodes(float2 position, WaveSource sources[4]) {
     
     // Apply bloom effect
     finalColor = applyBloom(finalColor, position, size, bloomIntensity, bloomRadius);
+    
+    // Apply vignette effect
+    finalColor = applyVignette(finalColor, position, size, vignetteEnabled, vignetteSize, vignetteEasing);
     
     return half4(half3(finalColor * dot), color.a);
 }

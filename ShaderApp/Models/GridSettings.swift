@@ -11,6 +11,9 @@ class GridSettings: ObservableObject {
     @Published var bloomIntensity: Double = 1.0
     @Published var bloomRadius: Double = 1.0
     @Published var brightness: Double = 2.0
+    @Published var vignetteEnabled: Bool = false
+    @Published var vignetteSize: Double = 0.7
+    @Published var vignetteEasing: Double = 2.0
     
     enum PatternType: String, CaseIterable {
         case wave = "Wave"
@@ -26,6 +29,7 @@ class GridSettings: ObservableObject {
         case growth = "Growth"
         case tunnel = "Tunnel"
         case interference = "Interference"
+        case rippleUpward = "Ripple Upward"
         
         var shaderFunction: String {
             switch self {
@@ -42,6 +46,7 @@ class GridSettings: ObservableObject {
             case .growth: return "growthPattern"
             case .tunnel: return "tunnelPattern"
             case .interference: return "interferencePattern"
+            case .rippleUpward: return "rippleUpwardPattern"
             }
         }
         
@@ -60,6 +65,7 @@ class GridSettings: ObservableObject {
             case .growth: return 0.8
             case .tunnel: return 1.4
             case .interference: return 1.0
+            case .rippleUpward: return 1.2
             }
         }
     }

@@ -48,6 +48,9 @@ struct DotGridView: View {
         let bloomIntensity = Float(settings.bloomIntensity)
         let bloomRadius = Float(settings.bloomRadius)
         let brightness = Float(settings.brightness)
+        let vignetteEnabled = Float(settings.vignetteEnabled ? 1.0 : 0.0)
+        let vignetteSize = Float(settings.vignetteSize)
+        let vignetteEasing = Float(settings.vignetteEasing)
         
         switch pattern {
         case .wave:
@@ -60,7 +63,10 @@ struct DotGridView: View {
                 .float(colorEnabled ? 1.0 : 0.0),
                 .float(bloomIntensity),
                 .float(bloomRadius),
-                .float(brightness)
+                .float(brightness),
+                .float(vignetteEnabled),
+                .float(vignetteSize),
+                .float(vignetteEasing)
             )
         case .pulse:
             return ShaderLibrary.dotGridPulse(
@@ -72,7 +78,10 @@ struct DotGridView: View {
                 .float(colorEnabled ? 1.0 : 0.0),
                 .float(bloomIntensity),
                 .float(bloomRadius),
-                .float(brightness)
+                .float(brightness),
+                .float(vignetteEnabled),
+                .float(vignetteSize),
+                .float(vignetteEasing)
             )
         case .ripple:
             return ShaderLibrary.dotGridRipple(
@@ -84,7 +93,10 @@ struct DotGridView: View {
                 .float(colorEnabled ? 1.0 : 0.0),
                 .float(bloomIntensity),
                 .float(bloomRadius),
-                .float(brightness)
+                .float(brightness),
+                .float(vignetteEnabled),
+                .float(vignetteSize),
+                .float(vignetteEasing)
             )
         case .noise:
             return ShaderLibrary.dotGridNoise(
@@ -96,7 +108,10 @@ struct DotGridView: View {
                 .float(colorEnabled ? 1.0 : 0.0),
                 .float(bloomIntensity),
                 .float(bloomRadius),
-                .float(brightness)
+                .float(brightness),
+                .float(vignetteEnabled),
+                .float(vignetteSize),
+                .float(vignetteEasing)
             )
         case .cellular:
             return ShaderLibrary.dotGridCellular(
@@ -108,7 +123,10 @@ struct DotGridView: View {
                 .float(colorEnabled ? 1.0 : 0.0),
                 .float(bloomIntensity),
                 .float(bloomRadius),
-                .float(brightness)
+                .float(brightness),
+                .float(vignetteEnabled),
+                .float(vignetteSize),
+                .float(vignetteEasing)
             )
         case .flowField:
             return ShaderLibrary.dotGridFlowField(
@@ -120,7 +138,10 @@ struct DotGridView: View {
                 .float(colorEnabled ? 1.0 : 0.0),
                 .float(bloomIntensity),
                 .float(bloomRadius),
-                .float(brightness)
+                .float(brightness),
+                .float(vignetteEnabled),
+                .float(vignetteSize),
+                .float(vignetteEasing)
             )
         case .gravity:
             return ShaderLibrary.dotGridGravity(
@@ -132,7 +153,10 @@ struct DotGridView: View {
                 .float(colorEnabled ? 1.0 : 0.0),
                 .float(bloomIntensity),
                 .float(bloomRadius),
-                .float(brightness)
+                .float(brightness),
+                .float(vignetteEnabled),
+                .float(vignetteSize),
+                .float(vignetteEasing)
             )
         case .fractal:
             return ShaderLibrary.dotGridFractal(
@@ -144,7 +168,10 @@ struct DotGridView: View {
                 .float(colorEnabled ? 1.0 : 0.0),
                 .float(bloomIntensity),
                 .float(bloomRadius),
-                .float(brightness)
+                .float(brightness),
+                .float(vignetteEnabled),
+                .float(vignetteSize),
+                .float(vignetteEasing)
             )
         case .kaleidoscope:
             return ShaderLibrary.dotGridKaleidoscope(
@@ -156,7 +183,10 @@ struct DotGridView: View {
                 .float(colorEnabled ? 1.0 : 0.0),
                 .float(bloomIntensity),
                 .float(bloomRadius),
-                .float(brightness)
+                .float(brightness),
+                .float(vignetteEnabled),
+                .float(vignetteSize),
+                .float(vignetteEasing)
             )
         case .magnetic:
             return ShaderLibrary.dotGridMagnetic(
@@ -168,7 +198,10 @@ struct DotGridView: View {
                 .float(colorEnabled ? 1.0 : 0.0),
                 .float(bloomIntensity),
                 .float(bloomRadius),
-                .float(brightness)
+                .float(brightness),
+                .float(vignetteEnabled),
+                .float(vignetteSize),
+                .float(vignetteEasing)
             )
         case .growth:
             return ShaderLibrary.dotGridGrowth(
@@ -180,7 +213,10 @@ struct DotGridView: View {
                 .float(colorEnabled ? 1.0 : 0.0),
                 .float(bloomIntensity),
                 .float(bloomRadius),
-                .float(brightness)
+                .float(brightness),
+                .float(vignetteEnabled),
+                .float(vignetteSize),
+                .float(vignetteEasing)
             )
         case .tunnel:
             return ShaderLibrary.dotGridTunnel(
@@ -192,7 +228,10 @@ struct DotGridView: View {
                 .float(colorEnabled ? 1.0 : 0.0),
                 .float(bloomIntensity),
                 .float(bloomRadius),
-                .float(brightness)
+                .float(brightness),
+                .float(vignetteEnabled),
+                .float(vignetteSize),
+                .float(vignetteEasing)
             )
         case .interference:
             return ShaderLibrary.dotGridInterference(
@@ -204,7 +243,25 @@ struct DotGridView: View {
                 .float(colorEnabled ? 1.0 : 0.0),
                 .float(bloomIntensity),
                 .float(bloomRadius),
-                .float(brightness)
+                .float(brightness),
+                .float(vignetteEnabled),
+                .float(vignetteSize),
+                .float(vignetteEasing)
+            )
+        case .rippleUpward:
+            return ShaderLibrary.dotGridRippleUpward(
+                .float2(safeSize),
+                .float(time),
+                .float(density),
+                .float(dotSize),
+                .float(colorHue),
+                .float(colorEnabled ? 1.0 : 0.0),
+                .float(bloomIntensity),
+                .float(bloomRadius),
+                .float(brightness),
+                .float(vignetteEnabled),
+                .float(vignetteSize),
+                .float(vignetteEasing)
             )
         }
     }

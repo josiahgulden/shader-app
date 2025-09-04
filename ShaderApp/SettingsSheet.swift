@@ -34,8 +34,8 @@ struct SettingsSheet: View {
                     }
                 }
                 
-                // Full controls - Only show when there's enough space
-                if geometry.size.height > 200 {
+                // Full controls - Always show with scrolling
+                ScrollView {
                     VStack(spacing: 20) {
                         SliderRow(
                             title: "Density",
@@ -60,11 +60,17 @@ struct SettingsSheet: View {
                             hue: $settings.colorHue,
                             isEnabled: $settings.colorEnabled
                         )
+                        
+                        VignetteControlRow(
+                            title: "Vignette",
+                            enabled: $settings.vignetteEnabled,
+                            size: $settings.vignetteSize,
+                            easing: $settings.vignetteEasing
+                        )
                     }
                     .padding(.horizontal, 24)
                     .padding(.top, 24)
-                    
-                    Spacer(minLength: 20)
+                    .padding(.bottom, 20)
                 }
             }
             .padding(.bottom, geometry.safeAreaInsets.bottom > 0 ? 0 : 20)
@@ -205,5 +211,52 @@ struct CustomColorSlider: UIViewRepresentable {
         @objc func valueChanged(_ sender: UISlider) {
             parent.value = Double(sender.value)
         }
+    }
+}
+
+struct VignetteControlRow: View {
+    let title: String
+    @Binding var enabled: Bool
+    @Binding var size: Double
+    @Binding var easing: Double
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text(title)
+                    .font(.headline)
+                    .foregroundColor(.secondary)
+                
+                Spacer()
+                
+                Toggle("", isOn: $enabled)
+                    .labelsHidden()
+            }
+            
+            if enabled {
+                VStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Size")
+                            .font(.subheadline)
+                            .foregroundColor(.secondary)
+                        
+                        Slider(value: $size, in: 0.3...1.0)
+                            .tint(.white)
+                    }
+                    
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Easing")
+                            .font(.subheadline)
+                            .foregroundColor(.secondary)
+                        
+                        Slider(value: $easing, in: 0.5...5.0)
+                            .tint(.white)
+                    }
+                }
+                .scaleEffect(enabled ? 1.0 : 0.95)
+                .animation(.easeInOut(duration: 0.25), value: enabled)
+            }
+        }
+        .animation(.easeInOut(duration: 0.3), value: enabled)
     }
 }
